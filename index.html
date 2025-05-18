@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>IHAQ - I Have A Question</title>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 0; display: flex; flex-direction: column; height: 100vh; }
+    header { background: #202124; color: white; padding: 1rem; text-align: center; font-size: 1.5rem; }
+    .container { flex: 1; display: flex; }
+    .left, .center, .right {
+      padding: 1rem;
+      box-sizing: border-box;
+      overflow-y: auto;
+    }
+    .left, .center, .right { flex: 1; }
+    .left { background: #f1f1f1; }
+    .center { background: #ffffff; border-left: 1px solid #ccc; border-right: 1px solid #ccc; }
+    .right { background: #f9f9f9; display: flex; flex-direction: column; }
+    iframe { width: 100%; height: 315px; }
+    .chat-box { flex-grow: 1; overflow-y: auto; margin-bottom: 1rem; }
+    .chat-input { padding-top: 1rem; }
+    input[type='text'], textarea { width: 100%; padding: 0.5rem; margin-top: 0.5rem; }
+    button { margin-top: 0.5rem; padding: 0.5rem 1rem; }
+    footer { text-align: center; padding: 1rem; background: #eee; }
+  </style>
+</head>
+<body>
+  <header>IHAQ - I Have A Question</header>
+  <div class="container">
+    <div class="left">
+      <h3>Video Player</h3>
+      <input type="text" id="youtubeUrl" placeholder="Paste YouTube URL here" />
+      <button onclick="loadVideo()">Load Video</button>
+      <iframe id="videoFrame" src="https://www.youtube.com/embed/dQw4w9WgXcQ" frameborder="0" allowfullscreen></iframe>
+    </div>
+    <div class="center">
+      <h3>Transcript</h3>
+      <div id="transcript">Transcript will appear here...</div>
+    </div>
+    <div class="right">
+      <div class="chat-box" id="chatBox">
+        <h3>AI Q&A</h3>
+      </div>
+      <div class="chat-input">
+        <textarea id="question" placeholder="Ask a question about the video..."></textarea>
+        <button onclick="askQuestion()">Ask</button>
+      </div>
+    </div>
+  </div>
+  <footer>
+    Powered by IHAQ | Backend: ihq-backend.onrender.com
+  </footer>
+
+  <script>
+    const BACKEND_URL = "https://ihq-backend.onrender.com";
+
+    function loadVideo() {
+      const url = document.getElementById("youtubeUrl").value;
+      const videoId = url.split("v=")[1]?.split("&")[0];
+      if (videoId) {
+        document.getElementById("videoFrame").src = "https://www.youtube.com/embed/" + videoId;
+        fetch(`${BACKEND_URL}/transcript?video_id=${videoId}`)
+          .then(res => res.json())
+          .then(data => {
+            document.getElementById("transcript").innerText = data.transcript || data.error || "Transcript not available.";
+            window.currentTranscript = data.transcript || "";
+          });
+      } else {
+        alert("Invalid YouTube URL");
+      }
+    }
+
+    function askQuestion() {
+      const question = document.getElementById("question").value;
+      const transcript = window.currentTranscript || "";
+      const chatBox = document.getElementById("chatBox");
+      if (!question || !transcript) return alert("Please load a video and type a question.");
+      chatBox.innerHTML += `<p><strong>You:</strong> ${question}</p>`;
+      fetch(`${BACKEND_URL}/ask`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ transcript, question })
+      })
+        .then(res => res.json())
+        .then(data => {
+          chatBox.innerHTML += `<p><strong>AI:</strong> ${data.answer || data.error}</p>`;
+          document.getElementById("question").value = "";
+          chatBox.scrollTop = chatBox.scrollHeight;
+        });
+    }
+  </script>
+</body>
+</html>
